@@ -4,8 +4,11 @@
 
 # JSON Cleanup Sprint: One Program, Perfect Output
 
-`output/entry.txt` (974 chars) is a Node.js 22 program, standard
-library only. It reads a JSON array of objects from stdin, keeps the
+`main.py` (repo root, with the MIT `LICENSE`) writes the entry text
+to `/output/entry.txt` — or `$MAKEFUN_OUTPUT_DIR/entry.txt`, or the
+`--output` path when given. That entry text (974 chars) is a Node.js
+22 program, standard library only, embedded verbatim in `main.py`.
+It reads a JSON array of objects from stdin, keeps the
 first record for each `id`, sorts survivors by ascending numeric id,
 and writes the resulting JSON array to stdout with every field
 preserved.

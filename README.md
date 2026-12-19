@@ -4,37 +4,23 @@
 
 # JSON Cleanup Sprint: One Program, Perfect Output
 
-`main.py` (repo root, with the MIT `LICENSE`) writes the entry text
-to `/output/entry.txt` — or `$MAKEFUN_OUTPUT_DIR/entry.txt`, or the
-`--output` path when given. That entry text (974 chars) is a Node.js
-22 program, standard library only, embedded verbatim in `main.py`.
-It reads a JSON array of objects from stdin, keeps the
-first record for each `id`, sorts survivors by ascending numeric id,
-and writes the resulting JSON array to stdout with every field
-preserved.
+Entry generator for the make.fun micro
+`u-kiencx-json-cleanup-sprint-one-program-perfect-7c6c2a88`.
 
-Design choices, matched to the judge brief (correctness, then
-efficiency, then clarity, then output discipline):
+`main.py` writes the judged entry text — a Node.js 22 program (standard
+library only) that reads a JSON array of objects from stdin, keeps the
+first record for each `id`, sorts the survivors by ascending numeric
+`id` (negatives handled numerically), and writes the resulting JSON
+array to stdout with every field preserved — to the resolved output
+path:
 
-- Stdin is collected as buffers and decoded once (`Buffer.concat`),
-  so reading is linear-time and a multi-byte character split across
-  chunks is never corrupted.
-- One pass with a `Map` indexes ids already kept: first record wins,
-  later duplicates are dropped whatever their data, records are kept
-  whole so all fields survive untouched. O(n) dedupe, no quadratic
-  scans.
-- The sort comparator compares ids numerically with explicit
-  `<`/`>` rather than subtraction, so negatives order correctly and
-  large safe integers (±(2^53−1)) stay exact.
-- Empty array (and even empty stdin) yields `[]`; stdout carries
-  exactly the JSON array plus a trailing newline, nothing else.
+- `--output <path>.txt` writes that file; `--output <dir>` writes
+  `<dir>/entry.txt`.
+- Otherwise `$MAKEFUN_OUTPUT_DIR/entry.txt` if set.
+- Otherwise `/output/entry.txt`.
 
-## Tests run locally (Node v24; code uses only Node 22 features)
-
-- Duplicates with different data, field/nesting preservation,
-  negative ids, numeric-vs-string order trap (10 vs 2), unicode and
-  escapes, pretty-printed input, empty array / empty stdin: all
-  correct.
-- 30 randomized trials (0–200 records, ids incl. 0 and ±(2^53−1))
-  compared byte-for-byte against a Python reference: all pass.
-- 200,000 records processed in ~1.2 s including process start.
+`--input` is accepted and ignored. The entry is validated against the
+1–1000 character gate before writing, written with a plain `open()`,
+and chmodded to `0644` so the scorer can read it. (This fixes a
+previous version whose `tempfile.mkstemp` + `os.replace` write left
+`entry.txt` at mode `0600`, unreadable by the scorer.)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry generator for the JSON Cleanup Sprint micro.
+"""Entry generator for the JSON Cleanup Sprint micro (fix).
 
 Writes the judged entry text (a Node.js 22 program, embedded verbatim
 below) to the resolved output path:
@@ -10,12 +10,16 @@ below) to the resolved output path:
 - else ``/output/entry.txt`` (the grader's default location).
 
 ``--input`` is accepted and ignored: this entry needs no input data.
+
+Fix note: the previous version wrote via ``tempfile.mkstemp`` (mode
+0600) plus ``os.replace``, leaving ``entry.txt`` unreadable by the
+scorer. This version uses a plain ``open()`` write and chmods the
+result to 0644 so any reader can open it.
 """
 
 import argparse
 import os
 import sys
-import tempfile
 
 # The entry text, verbatim: a Node.js 22 program (stdlib only) that
 # reads a JSON array from stdin, keeps the first record per id, sorts
@@ -62,7 +66,9 @@ def resolve_output_path(cli_output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=None,
-                        help="output file (.txt) or directory")
+                        help="output file (.txt) or directory holding "
+                             "entry.txt; default $MAKEFUN_OUTPUT_DIR "
+                             "or /output")
     parser.add_argument("--input", default=None,
                         help="accepted and ignored")
     args = parser.parse_args(argv)
@@ -78,20 +84,11 @@ def main(argv=None):
     path = resolve_output_path(args.output)
     parent = os.path.dirname(os.path.abspath(path))
     os.makedirs(parent, exist_ok=True)
-    # Atomic write: a temp file in the same directory, then rename, so
-    # a reader never sees a half-written entry.txt.
-    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".entry-",
-                                     suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(ENTRY)
-        os.replace(tmp_path, path)
-    except BaseException:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
+    # Plain write (never mkstemp, whose 0600 mode made the entry
+    # unreadable by the scorer), then force a world-readable mode.
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(ENTRY)
+    os.chmod(path, 0o644)
     return 0
 
 
